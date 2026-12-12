@@ -11,12 +11,24 @@ placing an order, viewing an order and updating order's status
 - Update Order's Status
 - Product Creation
 
+## Version 2 features
+- Cancel orders
+- Restore product stock when an order is cancelled
+- Deactivate products so they are hidden from customers and cannot be ordered
+- Delete products that have no order history
+
 ## Rules
 - An order must contain at least one item
 - Product prices must be greater than zero
 - The quantity of each item in an order must be greater than zero
 - An order cannot exceed the available stock
 - An order keeps the product's price from the time it was placed
+
+## Additional rules
+- A completed order cannot be cancelled
+- Cancelling an order more than once does not restore stock more than once
+- A product with order history cannot be deleted; it can be deactivated instead
+- Deactivated products cannot be ordered
 
 ## Data model
 - **Product:** Id, name, price, stock quantity
