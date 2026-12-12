@@ -26,10 +26,10 @@ public class OrdersController : ControllerBase
 
         var response = orders.Select(order => new OrderResponse
         {
-            OrderId= order.OrderId,
-            PlacedAt= order.PlacedAt,
-            Status=order.Status,
-            Items= order.Items.Select(item => new OrderItemResponse
+            OrderId = order.OrderId,
+            PlacedAt = order.PlacedAt,
+            Status = order.Status,
+            Items = order.Items.Select(item => new OrderItemResponse
             {
                 ProductId = item.ProductId,
                 Quantity = item.Quantity,
@@ -44,7 +44,7 @@ public class OrdersController : ControllerBase
     {
         var order = await _db.Orders
         .Include(order => order.Items)
-        .FirstOrDefaultAsync(order => order.OrderId == id); 
+        .FirstOrDefaultAsync(order => order.OrderId == id);
 
         if (order is null)
         {
@@ -53,14 +53,14 @@ public class OrdersController : ControllerBase
 
         var response = new OrderResponse
         {
-            OrderId= order.OrderId,
-            PlacedAt= order.PlacedAt,
-            Status= order.Status,
-            Items= order.Items.Select(item => new OrderItemResponse
+            OrderId = order.OrderId,
+            PlacedAt = order.PlacedAt,
+            Status = order.Status,
+            Items = order.Items.Select(item => new OrderItemResponse
             {
                 ProductId = item.ProductId,
-                Quantity= item.Quantity,
-                UnitPriceAtOrder= item.UnitPriceAtOrder
+                Quantity = item.Quantity,
+                UnitPriceAtOrder = item.UnitPriceAtOrder
             }).ToList()
         };
 
@@ -127,12 +127,44 @@ public class OrdersController : ControllerBase
             Items = order.Items.Select(item => new OrderItemResponse
             {
                 ProductId = item.ProductId,
-                Quantity = item.Quantity,   
+                Quantity = item.Quantity,
                 UnitPriceAtOrder = item.UnitPriceAtOrder
             }).ToList()
         };
 
         return Created($"/orders/{order.OrderId}", response);
+    }
+
+    [HttpPost("{id:int}/cancel")]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var order = await _db.Orders
+        .Include(order => order.Items)
+        .ThenInclude(item => item.Product)
+        .FirstOrDefaultAsync(order => order.OrderId == id);
+
+        if (order is null)
+        {
+            return NotFound();
+        }
+        if (order.Status == "Completed")
+        {
+            return Conflict("Cannot cancel a completed order.");
+        }
+        if (order.Status == "Cancelled")
+        {
+            return NoContent();
+        }
+
+        foreach (var item in order.Items)
+        {
+            item.Product.StockQuantity += item.Quantity;
+        }
+
+        order.Status = "Cancelled";
+
+        await _db.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpPatch("{id:int}/status")]
@@ -146,6 +178,15 @@ public class OrdersController : ControllerBase
         {
             return NotFound();
         }
+        if (order.Status == "Completed")
+        {
+            return Conflict("Cannot change completed orders.");
+        }
+         if (order.Status == "Cancelled")
+        {
+            return Conflict("Cannot change Cancelled orders.");
+        }
+
 
         order.Status = request.Status;
         await _db.SaveChangesAsync();

@@ -125,3 +125,13 @@ Content-Type: application/json
 ###
 
 DELETE {{baseUrl}}/products/3
+
+### Cancel an order
+POST {{baseUrl}}/orders/2/cancel
+
+### Confirm it is cancelled
+GET {{baseUrl}}/orders/2
+Accept: application/json
+
+### Cancel it again; stock should not be restored twice
+POST {{baseUrl}}/orders/2/cancel
